@@ -153,3 +153,55 @@ test("le cours est enregistré même si l'email échoue", function () {
 
     $this->assertDatabaseCount('courses', 1);
 });
+
+test('un étudiant reçois une interdiction lors de la création  d un cours', function () {
+    $student = User::factory()->student()->create();
+    $group = Group::factory()->create();
+
+    $response = $this->actingAs($student)->post(route('courses.store'), [
+        'title' => 'PL-SQL',
+        'room' => 'Amphi B',
+        'day_of_week' => Weekday::Monday->value,
+        'starts_at' => '08:00',
+        'ends_at' => '10:00',
+        'group_id' => $group->id, 
+    ]);
+
+    $response->assertForbidden();
+    $this->assertDatabaseCount('courses', 0);
+});
+
+test('le titre du cours est obligatoire', function () {
+
+    $professor = User::factory()->professor()->create();
+    $group = Group::factory()->create();
+
+    $response = $this->actingAs($professor)->post(route('courses.store'), [
+        'title' => '',
+        'room' => 'Amphi B',
+        'day_of_week' => Weekday::Monday->value,
+        'starts_at' => '08:00',
+        'ends_at' => '10:00',
+        'group_id' => $group->id,
+    ]);
+
+    $response->assertSessionHasErrors('title');
+
+});
+
+test('un cours doit se terminer après son début', function () {
+
+    // Arrange
+    $professor = User::factory()->professor()->create();
+    $group = Group::factory()->create();
+
+    // Act
+    $response = $this->actingAs($professor)->post(route('courses.store'), [
+        'starts_at' => '10:00',
+        'ends_at' => '08:00',
+    ])
+
+    // Assert
+    $response =>assertSessionHasErrors('ends_at');
+
+});
